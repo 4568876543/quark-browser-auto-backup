@@ -1,0 +1,42 @@
+# Quark Browser Auto Backup - Docker Compose
+
+version: '3.8'
+
+services:
+  # Headless Chrome 容器（用于浏览器自动化）
+  chrome:
+    image: ghcr.io/browserless/chromium:latest
+    container_name: quark-browser
+    restart: always
+    network_mode: host
+    volumes:
+      - ./user_data:/data
+    shm_size: 2gb
+    environment:
+      - CONNECTION_TIMEOUT=-1
+      - MAX_CONCURRENT_SESSIONS=5
+
+  # 备份服务容器
+  backup:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quark-backup
+    restart: always
+    depends_on:
+      - chrome
+    volumes:
+      # 挂载要备份的目录
+      - /root:/host/root:ro
+      - ./auto-backup.py:/app/auto-backup.py:ro
+      - ./temp:/app/temp
+      - ./logs:/app/logs
+    environment:
+      - CHROME_URL=http://localhost:3000
+      - BACKUP_INTERVAL=14400
+      - PYTHONUNBUFFERED=1
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

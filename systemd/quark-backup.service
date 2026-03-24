@@ -1,0 +1,31 @@
+[Unit]
+Description=Quark Cloud Backup Watchdog Service
+Documentation=https://github.com/yourusername/quark-browser-auto-backup
+After=network.target docker.service
+Requires=docker.service
+
+[Service]
+Type=forking
+User=root
+Group=root
+WorkingDirectory=/root/quark-browser
+ExecStart=/bin/bash /root/quark-browser/manage.sh start
+ExecStop=/bin/bash /root/quark-browser/manage.sh stop
+ExecReload=/bin/bash /root/quark-browser/manage.sh restart
+PIDFile=/root/quark-browser/watchdog.pid
+Restart=on-failure
+RestartSec=30
+StandardOutput=append:/root/quark-browser/watchdog.log
+StandardError=append:/root/quark-browser/watchdog.log
+
+# 资源限制
+LimitNOFILE=65535
+Nice=10
+MemoryMax=512M
+
+# 环境变量
+Environment=PYTHONUNBUFFERED=1
+Environment=PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright
+
+[Install]
+WantedBy=multi-user.target
